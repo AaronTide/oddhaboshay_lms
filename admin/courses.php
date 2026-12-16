@@ -6,18 +6,56 @@ if (!isset($_SESSION['admin_id'])) { header('Location: login.php'); exit(); }
 $msg = ''; $msg_type = 'success';
 
 // Handle Add Course
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_course'])) {
-    $code    = trim($_POST['course_code']);
-    $name    = trim($_POST['course_name']);
-    $desc    = trim($_POST['description']);
-    $tid     = intval($_POST['teacher_id']) ?: null;
-    $credits = intval($_POST['credits']);
 
-    $stmt = $conn->prepare('INSERT INTO courses (course_code, course_name, description, teacher_id, credits) VALUES (?,?,?,?,?)');
-    $stmt->bind_param('sssii', $code, $name, $desc, $tid, $credits);
-    if ($stmt->execute()) { $msg = 'Course created successfully!'; }
-    else { $msg = 'Error: ' . $conn->error; $msg_type = 'danger'; }
+// Handle Add Course
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_course'])) {
+
+    $code     = trim($_POST['course_code']);
+    $name     = trim($_POST['course_name']);
+    $desc     = trim($_POST['description']);
+    $tid      = intval($_POST['teacher_id']) ?: null;
+    $credits  = trim($_POST['credits']);
+    $semester = intval($_POST['semester']);
+    $section  = trim($_POST['section']);
+
+    // Validate credits
+    if (!is_numeric($credits) || $credits <= 0) {
+        $msg = 'Please enter a valid credit value.';
+        $msg_type = 'danger';
+    } elseif ($semester <= 0 || empty($section)) {
+        $msg = 'Please enter a valid semester and section.';
+        $msg_type = 'danger';
+    } else {
+
+        $credits = (float)$credits;
+
+        $stmt = $conn->prepare("
+            INSERT INTO courses
+            (course_code, course_name, description, teacher_id,
+             credits, semester, section)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ");
+
+        $stmt->bind_param(
+            'sssidis',
+            $code,
+            $name,
+            $desc,
+            $tid,
+            $credits,
+            $semester,
+            $section
+        );
+
+        if ($stmt->execute()) {
+            $msg = 'Course created successfully!';
+        } else {
+            $msg = 'Error: ' . $stmt->error;
+            $msg_type = 'danger';
+        }
+    }
 }
+
 
 // Handle Assign Teacher to Course
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_teacher'])) {
@@ -76,91 +114,187 @@ $pending_count = $conn->query("SELECT COUNT(*) as cnt FROM enrollments WHERE sta
         <?php endif; ?>
 
         <!-- Add Course Form -->
-        <div class="card">
-            <div class="card-header"><h3>➕ Create New Course</h3></div>
-            <form method="POST">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Course Code</label>
-                        <input type="text" name="course_code" placeholder="e.g. CSE401" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Course Name</label>
-                        <input type="text" name="course_name" placeholder="Full course title" required>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Assign Teacher</label>
-                        <select name="teacher_id">
-                            <option value="">-- Select Teacher (Optional) --</option>
-                            <?php
-                            $teachers->data_seek(0);
-                            while ($t = $teachers->fetch_assoc()):
-                            ?>
-                            <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['name']) ?> (<?= $t['department'] ?>)</option>
-                            <?php endwhile; ?>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Credits</label>
-                        <select name="credits">
-                            <option value="1">1 Credit</option>
-                            <option value="2">2 Credits</option>
-                            <option value="3" selected>3 Credits</option>
-                            <option value="4">4 Credits</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Description</label>
-                    <textarea name="description" placeholder="Brief course description..."></textarea>
-                </div>
-                <button type="submit" name="add_course" class="btn btn-primary">Create Course</button>
-            </form>
-        </div>
+        
+<!-- Add Course Form -->
+<div class="card">
+    <div class="card-header">
+        <h3>➕ Create New Course</h3>
+    </div>
 
-        <!-- Courses Table -->
-        <div class="card">
-            <div class="card-header"><h3>All Courses (<?= $courses->num_rows ?>)</h3></div>
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr><th>Code</th><th>Course Name</th><th>Teacher</th><th>Credits</th><th>Reassign Teacher</th><th>Action</th></tr>
-                    </thead>
-                    <tbody>
-                        <?php while ($row = $courses->fetch_assoc()): ?>
-                        <tr>
-                            <td><strong><?= htmlspecialchars($row['course_code']) ?></strong></td>
-                            <td><?= htmlspecialchars($row['course_name']) ?></td>
-                            <td><?= $row['teacher_name'] ? htmlspecialchars($row['teacher_name']) : '<em style="color:#94a3b8;">Unassigned</em>' ?></td>
-                            <td><?= $row['credits'] ?></td>
-                            <td>
-                                <!-- Quick reassign teacher -->
-                                <form method="POST" style="display:flex;gap:6px;align-items:center;">
-                                    <input type="hidden" name="course_id" value="<?= $row['id'] ?>">
-                                    <select name="teacher_id" style="padding:4px 8px;border-radius:6px;border:1px solid #e2e8f0;font-size:0.82rem;">
-                                        <option value="">None</option>
-                                        <?php
-                                        $teachers->data_seek(0);
-                                        while ($t = $teachers->fetch_assoc()):
-                                        ?>
-                                        <option value="<?= $t['id'] ?>" <?= $row['teacher_id'] == $t['id'] ? 'selected' : '' ?>><?= htmlspecialchars($t['name']) ?></option>
-                                        <?php endwhile; ?>
-                                    </select>
-                                    <button type="submit" name="assign_teacher" class="btn btn-success btn-sm">Save</button>
-                                </form>
-                            </td>
-                            <td>
-                                <a href="?delete=<?= $row['id'] ?>" class="btn btn-danger btn-sm"
-                                   onclick="return confirmAction('Delete course and all its data?')">Delete</a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+    <form method="POST">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Course Code</label>
+                <input type="text" name="course_code"
+                       placeholder="e.g. CSE401" required>
+            </div>
+
+            <div class="form-group">
+                <label>Course Name</label>
+                <input type="text" name="course_name"
+                       placeholder="Full course title" required>
             </div>
         </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Semester</label>
+                <input type="number" name="semester"
+                       placeholder="e.g. 5" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label>Section</label>
+                <input type="text" name="section"
+                       placeholder="e.g. A, B, C" maxlength="20" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Assign Teacher</label>
+                <select name="teacher_id">
+                    <option value="">-- Select Teacher (Optional) --</option>
+
+                    <?php
+                    $teachers->data_seek(0);
+                    while ($t = $teachers->fetch_assoc()):
+                    ?>
+                    <option value="<?= $t['id'] ?>">
+                        <?= htmlspecialchars($t['name']) ?>
+                        (<?= htmlspecialchars($t['department']) ?>)
+                    </option>
+                    <?php endwhile; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Credits</label>
+                <input type="text" name="credits"
+                       placeholder="e.g. 3 or 1.5"
+                       value="3" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Description</label>
+            <textarea name="description"
+                      placeholder="Brief course description..."></textarea>
+        </div>
+
+        <button type="submit" name="add_course"
+                class="btn btn-primary">
+            Create Course
+        </button>
+
+    </form>
+</div>
+
+    
+        
+<!-- Courses Table -->
+<div class="card">
+    <div class="card-header">
+        <h3>All Courses (<?= $courses->num_rows ?>)</h3>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Course Name</th>
+                    <th>Semester</th>
+                    <th>Section</th>
+                    <th>Teacher</th>
+                    <th>Credits</th>
+                    <th>Reassign Teacher</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php while ($row = $courses->fetch_assoc()): ?>
+                <tr>
+
+                    <td>
+                        <strong>
+                            <?= htmlspecialchars($row['course_code']) ?>
+                        </strong>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars($row['course_name']) ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars((string)$row['semester']) ?>
+                    </td>
+
+                    <td>
+                        <span class="badge">
+                            <?= htmlspecialchars($row['section']) ?>
+                        </span>
+                    </td>
+
+                    <td>
+                        <?= $row['teacher_name']
+                            ? htmlspecialchars($row['teacher_name'])
+                            : '<em style="color:#94a3b8;">Unassigned</em>' ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars((string)$row['credits']) ?>
+                    </td>
+
+                    <td>
+                        <!-- Quick reassign teacher -->
+                        <form method="POST"
+                              style="display:flex;gap:6px;align-items:center;">
+
+                            <input type="hidden" name="course_id"
+                                   value="<?= $row['id'] ?>">
+
+                            <select name="teacher_id"
+                                    style="padding:4px 8px;border-radius:6px;border:1px solid #e2e8f0;font-size:0.82rem;">
+
+                                <option value="">None</option>
+
+                                <?php
+                                $teachers->data_seek(0);
+                                while ($t = $teachers->fetch_assoc()):
+                                ?>
+                                <option value="<?= $t['id'] ?>"
+                                    <?= $row['teacher_id'] == $t['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($t['name']) ?>
+                                </option>
+                                <?php endwhile; ?>
+
+                            </select>
+
+                            <button type="submit" name="assign_teacher"
+                                    class="btn btn-success btn-sm">
+                                Save
+                            </button>
+                        </form>
+                    </td>
+
+                    <td>
+                        <a href="?delete=<?= (int)$row['id'] ?>"
+                           class="btn btn-danger btn-sm"
+                           onclick="return confirmAction('Delete course and all its data?')">
+                            Delete
+                        </a>
+                    </td>
+
+                </tr>
+                <?php endwhile; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
     </main>
 </div>
 <script src="../assets/js/main.js"></script>

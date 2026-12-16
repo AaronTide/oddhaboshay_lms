@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $enrollments = $conn->query("
     SELECT e.id, e.status, e.requested_at,
            s.name AS student_name, s.student_id AS student_no, s.department,
-           c.course_code, c.course_name,
+           c.course_code, c.course_name, c.credits, c.section, c.semester,
            t.name AS teacher_name
     FROM   enrollments e
     JOIN   students s ON e.student_id = s.id
@@ -80,11 +80,11 @@ $pending_count = $conn->query("SELECT COUNT(*) as cnt FROM enrollments WHERE sta
                 <?php if ($pending_count > 0): ?>
                     <span class="badge badge-pending"><?= $pending_count ?> Pending</span>
                 <?php endif; ?>
-            </div>
+            </div>  
             <div class="table-wrapper">
                 <table>
                     <thead>
-                        <tr><th>#</th><th>Student</th><th>Course</th><th>Teacher</th><th>Status</th><th>Date</th><th>Action</th></tr>
+                        <tr><th>#</th><th>Student</th><th>Course</th><th>Semester</th><th>Section</th><th>Teacher</th><th>Status</th><th>Date</th><th>Action</th></tr>
                     </thead>
                     <tbody>
                         <?php while ($row = $enrollments->fetch_assoc()): ?>
@@ -98,6 +98,27 @@ $pending_count = $conn->query("SELECT COUNT(*) as cnt FROM enrollments WHERE sta
                                 <strong><?= htmlspecialchars($row['course_code']) ?></strong><br>
                                 <small style="color:#64748b;"><?= htmlspecialchars($row['course_name']) ?></small>
                             </td>
+                               
+
+
+                            <td>
+                        <?= htmlspecialchars((string)$row['semester']) ?>
+                    </td>
+
+                    <td>
+                        <span class="badge">
+                            <?= htmlspecialchars($row['section']) ?>
+                        </span>
+                    </td>
+
+
+
+
+
+
+
+
+
                             <td><?= $row['teacher_name'] ? htmlspecialchars($row['teacher_name']) : '<em style="color:#94a3b8;">None</em>' ?></td>
                             <td><span class="badge badge-<?= $row['status'] ?>"><?= ucfirst($row['status']) ?></span></td>
                             <td><?= date('d M Y', strtotime($row['requested_at'])) ?></td>

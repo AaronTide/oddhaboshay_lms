@@ -14,15 +14,25 @@ $total_teachers  = $conn->query('SELECT COUNT(*) as cnt FROM teachers')->fetch_a
 $total_courses   = $conn->query('SELECT COUNT(*) as cnt FROM courses')->fetch_assoc()['cnt'];
 $pending_count   = $conn->query("SELECT COUNT(*) as cnt FROM enrollments WHERE status='pending'")->fetch_assoc()['cnt'];
 
+
 // Fetch recent enrollment requests (last 5)
 $recent = $conn->query("
-    SELECT e.id, s.name AS student_name, c.course_name, e.status, e.requested_at
+    SELECT
+        e.id,
+        s.name AS student_name,
+        c.course_code,
+        c.course_name,
+        c.semester,
+        c.section,
+        e.status,
+        e.requested_at
     FROM enrollments e
     JOIN students s ON e.student_id = s.id
-    JOIN courses  c ON e.course_id  = c.id
+    JOIN courses c ON e.course_id = c.id
     ORDER BY e.requested_at DESC
     LIMIT 5
 ");
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -100,37 +110,68 @@ $recent = $conn->query("
             </div>
         </div>
 
-        <!-- Recent Enrollment Requests -->
-        <div class="card">
-            <div class="card-header">
-                <h3>Recent Enrollment Requests</h3>
-                <a href="enrollments.php" class="btn btn-primary btn-sm">View All</a>
-            </div>
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Student</th>
-                            <th>Course</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while ($row = $recent->fetch_assoc()): ?>
-                        <tr>
-                            <td><?= $row['id'] ?></td>
-                            <td><?= htmlspecialchars($row['student_name']) ?></td>
-                            <td><?= htmlspecialchars($row['course_name']) ?></td>
-                            <td><span class="badge badge-<?= $row['status'] ?>"><?= ucfirst($row['status']) ?></span></td>
-                            <td><?= date('d M Y', strtotime($row['requested_at'])) ?></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        
+<!-- Recent Enrollment Requests -->
+<div class="card">
+    <div class="card-header">
+        <h3>Recent Enrollment Requests</h3>
+        <a href="enrollments.php" class="btn btn-primary btn-sm">View All</a>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Semester</th>
+                    <th>Section</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php while ($row = $recent->fetch_assoc()): ?>
+                <tr>
+                    <td><?= $row['id'] ?></td>
+
+                    <td>
+                        <?= htmlspecialchars($row['student_name']) ?>
+                    </td>
+
+                    <td>
+                        <strong><?= htmlspecialchars($row['course_code']) ?></strong>
+                        <br>
+                        <small style="color:#94a3b8;">
+                            <?= htmlspecialchars($row['course_name']) ?>
+                        </small>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars((string)$row['semester']) ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars($row['section']) ?>
+                    </td>
+
+                    <td>
+                        <span class="badge badge-<?= $row['status'] ?>">
+                            <?= ucfirst($row['status']) ?>
+                        </span>
+                    </td>
+
+                    <td>
+                        <?= date('d M Y', strtotime($row['requested_at'])) ?>
+                    </td>
+                </tr>
+                <?php endwhile; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
 
     </main>
 </div>
