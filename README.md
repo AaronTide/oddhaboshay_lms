@@ -8,13 +8,13 @@
 2. Click "Import" -> Choose `database/oddhaboshay.sql`
 3. Click "Go"
 
-**Step 2: Configure Database**
+**Step 2: (NOT NEEDED FOR NOW) Configure Database**
 1. Open `config/db.php`
 2. Change DB_USER and DB_PASS to match your MySQL setup
 
 **Step 3: Run the Project**
-1. Copy `oddhaboshay/` folder to `htdocs/` (XAMPP) or `www/` (WAMP)
-2. Open: http://localhost/oddhaboshay/landpage.php
+1. Copy `oddhaboshay_lms/` folder to `htdocs/` (XAMPP) or `www/` (WAMP)
+2. Open: http://localhost/oddhaboshay_lms/landpage.php
 
 ---
 
@@ -33,7 +33,7 @@
 
 ### Project Structure
 ```
-oddhaboshay/
+oddhaboshay_lms/
 ├── landingpage.php              # Homepage - role selection
 ├── config/db.php          # Database connection config
 ├── database/              # SQL schema file
